@@ -9,10 +9,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 type PlaneDef = { name: string; url: string; scale: number; yawOffset: number; cameraDistance: number; cameraHeight: number; exhaustScale: number; };
+
+const BASE_URL = import.meta.env.BASE_URL;
+const assetUrl = (path: string) => `${BASE_URL}${path.replace(/^\//, '')}`;
+
 const PLANE_DEFS: PlaneDef[] = [
-  { name: 'F-22 Raptor', url: '/models/f22.glb', scale: 1.0, yawOffset: 0, cameraDistance: 38, cameraHeight: 10, exhaustScale: 1.0 },
-  { name: 'F-35-style Stealth Jet', url: '/models/f35.glb', scale: 9.5, yawOffset: Math.PI / 2, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.45 },
-  { name: 'F-16 Fighting Falcon', url: '/models/f16.glb', scale: 1.0, yawOffset: 0, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.9 },
+  { name: 'F-22 Raptor', url: assetUrl('models/f22.glb'), scale: 1.0, yawOffset: 0, cameraDistance: 38, cameraHeight: 10, exhaustScale: 1.0 },
+  { name: 'F-35-style Stealth Jet', url: assetUrl('models/f35.glb'), scale: 9.5, yawOffset: Math.PI / 2, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.45 },
+  { name: 'F-16 Fighting Falcon', url: assetUrl('models/f16.glb'), scale: 1.0, yawOffset: 0, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.9 },
 ];
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -200,11 +204,11 @@ let startupPlayed = false;
 let lastThrottleForAudio = 0;
 
 function initEngineAudio(){
-  loadSound('engineLoop', '/audio/jet-engine-loop.mp3');
-  loadSound('engineHum', '/audio/jet-hum.mp3');
-  loadSound('startupTrim', '/audio/jet-startup-trim.m4a'); // trimmed spool-up (preferred)
-  loadSound('startupLong', '/audio/jet-startup-long.mp3'); // full upload (fallback, trimmed in code)
-  loadSound('startupShort', '/audio/jet-startup.mp3');
+  loadSound('engineLoop', assetUrl('audio/jet-engine-loop.mp3'));
+  loadSound('engineHum', assetUrl('audio/jet-hum.mp3'));
+  loadSound('startupTrim', assetUrl('audio/jet-startup-trim.m4a')); // trimmed spool-up (preferred)
+  loadSound('startupLong', assetUrl('audio/jet-startup-long.mp3')); // full upload (fallback, trimmed in code)
+  loadSound('startupShort', assetUrl('audio/jet-startup.mp3'));
 }
 
 function startEngineLoop(){
@@ -270,7 +274,7 @@ function prepareModel(root:THREE.Object3D, def:PlaneDef){
   const autoYaw = size.x>size.z ? Math.PI/2 : 0; wrap.rotation.y = autoYaw + def.yawOffset; wrap.scale.setScalar(def.scale);
   const box2=new THREE.Box3().setFromObject(wrap); const c2=new THREE.Vector3(); box2.getCenter(c2); wrap.position.sub(c2); return wrap;
 }
-async function loadPlaneDef(def:PlaneDef):Promise<THREE.Object3D>{ let raw=rawModelCache.get(def.url); if(!raw){ try { const gltf=await loader.loadAsync(def.url); raw=gltf.scene; rawModelCache.set(def.url,raw);} catch(e){ console.warn('Model load failed, using F-22 fallback', def.url, e); const fallback='/models/f22.glb'; const gltf=await loader.loadAsync(fallback); raw=gltf.scene; rawModelCache.set(def.url,raw); } } return prepareModel(raw.clone(true),def); }
+async function loadPlaneDef(def:PlaneDef):Promise<THREE.Object3D>{ let raw=rawModelCache.get(def.url); if(!raw){ try { const gltf=await loader.loadAsync(def.url); raw=gltf.scene; rawModelCache.set(def.url,raw);} catch(e){ console.warn('Model load failed, using F-22 fallback', def.url, e); const fallback=assetUrl('models/f22.glb'); const gltf=await loader.loadAsync(fallback); raw=gltf.scene; rawModelCache.set(def.url,raw); } } return prepareModel(raw.clone(true),def); }
 function clearPlayerModel(){ if(player.model){ player.group.remove(player.model); player.model=null; } }
 
 type Exhaust = { group:THREE.Group; particles:{mesh:THREE.Mesh; life:number; maxLife:number; vel:THREE.Vector3}[]; spawnAcc:number; baseScale:number };
